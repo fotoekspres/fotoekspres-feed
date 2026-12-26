@@ -1,0 +1,27 @@
+name: ChatGPT urun dosyasi
+on:
+  schedule:
+    - cron: '30 8 * * *'   # 11:30 Istanbul
+    - cron: '30 12 * * *'  # 15:30 Istanbul
+    - cron: '30 21 * * *'  # 00:30 Istanbul
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Site urun dosyasini indir
+        run: curl -fsSL --retry 3 -o feed.xml https://www.fotoekspres.com/output/6305056758
+      - name: ChatGPT bicimine cevir
+        run: python3 convert.py feed.xml chatgpt.jsonl.gz
+      - name: feed dalina yayinla
+        run: |
+          mkdir out && mv chatgpt.jsonl.gz out/ && cd out
+          git init -q -b feed
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add chatgpt.jsonl.gz
+          git commit -qm "Guncel urun dosyasi"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" feed
